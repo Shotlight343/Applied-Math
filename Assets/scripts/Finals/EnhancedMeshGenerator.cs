@@ -10,6 +10,7 @@ public class EnhancedMeshGenerator : MonoBehaviour
     public float width = 1f;
     public float height = 1f;
     public float depth = 1f;
+    public Material fireballMaterial;
 
     [Header("Player")]
     public float movementSpeed = 5f;
@@ -34,6 +35,8 @@ public class EnhancedMeshGenerator : MonoBehaviour
     private BoxWorld world;
     private PlayerController player;
     private InstancedBoxRenderer boxRenderer;
+    private FireballLauncher fireballs;
+    private InstancedBoxRenderer fireballRenderer;
 
     void Start()
     {
@@ -50,12 +53,16 @@ public class EnhancedMeshGenerator : MonoBehaviour
         world.SpawnRandomBoxes(instanceCount - 2, new Vector2(minX, maxX), new Vector2(minY, maxY), constantZPosition);
 
         player = new PlayerController(world, cameraFollow, playerStart, movementSpeed, gravity);
+        fireballs = new FireballLauncher(world.PlayerId, new Vector3(width, height, depth));
+        fireballRenderer = new InstancedBoxRenderer(mesh, fireballMaterial != null ? fireballMaterial : material);
     }
 
     void Update()
     {
         player.Tick(Time.deltaTime);
+        fireballs.Tick(Time.deltaTime, player.Position, player.Facing);
         boxRenderer.Render(world.Matrices);
+        fireballRenderer.Render(fireballs.Matrices);
     }
 
     private void SetupCamera()

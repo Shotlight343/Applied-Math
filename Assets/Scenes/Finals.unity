@@ -245,6 +245,7 @@ MonoBehaviour:
   width: 1
   height: 1
   depth: 1
+  fireballMaterial: {fileID: 2100000, guid: 16ad94ee88f040249a118b1a2ce1f104, type: 2}
   movementSpeed: 5
   gravity: 9.8
   cameraFollow: {fileID: 0}

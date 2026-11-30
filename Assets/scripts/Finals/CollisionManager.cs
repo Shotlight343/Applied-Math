@@ -107,7 +107,21 @@ public class CollisionManager : MonoBehaviour
                 collidingIds.Add(kvp.Key);
             }
         }
+
+        
         return collidingIds.Count > 0;
+    }
+
+    public bool Overlaps(Vector3 center, Vector3 size, int ignoreId)
+    {
+        AABBBounds temp = new AABBBounds(center, size, -1);
+
+        foreach (var kvp in _colliders)
+        {
+            if (kvp.Key == ignoreId) continue;
+            if (temp.Intersects(kvp.Value)) return true;
+        }
+        return false;
     }
 
     public Matrix4x4 GetMatrix(int id)

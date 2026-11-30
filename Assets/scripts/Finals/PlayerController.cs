@@ -17,6 +17,9 @@ public class PlayerController
     private Vector3 velocity;
     private bool isGrounded;
 
+    public Vector3 Position => position;
+    public float Facing { get; private set; } = 1f;
+
     public PlayerController(BoxWorld world, PlayerCameraFollow cameraFollow, Vector3 startPosition, float speed, float gravity)
     {
         this.world = world;
@@ -57,6 +60,7 @@ public class PlayerController
         float input = 0;
         if (Input.GetKey(KeyCode.A)) input -= 1;
         if (Input.GetKey(KeyCode.D)) input += 1;
+        if (input != 0) Facing = input;
 
         Vector3 target = position;
         target.x += input * speed * deltaTime;
