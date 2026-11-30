@@ -6,6 +6,7 @@ public class EnhancedMeshGenerator : MonoBehaviour
     public Material material;
     public Material fireballMaterial;
     public Material enemyMaterial;
+    public Material spikeMaterial;
     public int instanceCount = 100;
     public float width = 1f;
     public float height = 1f;
@@ -34,6 +35,7 @@ public class EnhancedMeshGenerator : MonoBehaviour
     [Header("Enemies")]
     public int enemyCount = 3;
     public float enemyPatrolRange = 8f;
+    public int spikeCount = 6;
 
     private BoxWorld world;
     private PlayerController player;
@@ -42,15 +44,21 @@ public class EnhancedMeshGenerator : MonoBehaviour
     private InstancedBoxRenderer boxRenderer;
     private InstancedBoxRenderer fireballRenderer;
     private InstancedBoxRenderer enemyRenderer;
+  
+    private SpikeField spikes;
+    private InstancedBoxRenderer spikeRenderer;
 
     void Start()
     {
         SetupCamera();
 
         Mesh mesh = CubeMeshBuilder.Build(width, height, depth);
+        Mesh spikeMesh = SpikeMeshBuilder.Build(width, height, depth);
+
         boxRenderer = new InstancedBoxRenderer(mesh, material);
         fireballRenderer = new InstancedBoxRenderer(mesh, fireballMaterial != null ? fireballMaterial : material);
         enemyRenderer = new InstancedBoxRenderer(mesh, enemyMaterial != null ? enemyMaterial : material);
+        spikeRenderer = new InstancedBoxRenderer(spikeMesh, spikeMaterial != null ? spikeMaterial : material);
 
         BuildLevel();
     }
@@ -61,7 +69,8 @@ public class EnhancedMeshGenerator : MonoBehaviour
         fireballs.Tick(Time.deltaTime, player.Position, player.Facing);
         enemies.Tick(Time.deltaTime);
 
-        if (enemies.HitsPlayer(player.Position, new Vector3(width, height, depth)))
+        Vector3 playerSize = new Vector3(width, height, depth);
+        if (enemies.HitsPlayer(player.Position, playerSize) || spikes.HitsPlayer(player.Position, playerSize))
         {
             BuildLevel();
             return;
@@ -70,6 +79,7 @@ public class EnhancedMeshGenerator : MonoBehaviour
         boxRenderer.Render(world.Matrices);
         fireballRenderer.Render(fireballs.Matrices);
         enemyRenderer.Render(enemies.Matrices);
+        spikeRenderer.Render(spikes.Matrices);
     }
 
     private void BuildLevel()
@@ -92,6 +102,11 @@ public class EnhancedMeshGenerator : MonoBehaviour
         {
             enemies.TrySpawn(minX, maxX, groundTop, constantZPosition, enemyPatrolRange, playerStart.x, 4f);
         }
+        spikes = new SpikeField(world.PlayerId, new Vector3(width, height, depth));
+    for (int i = 0; i < spikeCount; i++)
+    {
+        spikes.TrySpawn(minX, maxX, groundTop, constantZPosition, playerStart.x, 6f);
+    }
     }
 
     private void SetupCamera()

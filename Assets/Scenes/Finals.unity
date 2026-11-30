@@ -288,6 +288,7 @@ MonoBehaviour:
   material: {fileID: 2100000, guid: b36d9892b5fc1674a8d8a9adc649160c, type: 2}
   fireballMaterial: {fileID: 2100000, guid: 16ad94ee88f040249a118b1a2ce1f104, type: 2}
   enemyMaterial: {fileID: 2100000, guid: 5315469a32a391845b6652a67f7ff8de, type: 2}
+  spikeMaterial: {fileID: 2100000, guid: 104209bf0f6a6eb4b8e2799a37c44918, type: 2}
   instanceCount: 10
   width: 1
   height: 1
@@ -305,6 +306,7 @@ MonoBehaviour:
   groundDepth: 200
   enemyCount: 3
   enemyPatrolRange: 8
+  spikeCount: 6
 --- !u!4 &1866729223
 Transform:
   m_ObjectHideFlags: 0
