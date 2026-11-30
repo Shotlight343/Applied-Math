@@ -46,6 +46,8 @@ public class CollisionManager : MonoBehaviour
 
     public static CollisionManager Instance
     {
+
+        
         get
         {
             if (_instance == null)
@@ -56,6 +58,9 @@ public class CollisionManager : MonoBehaviour
             }
             return _instance;
         }
+
+
+        
     }
 
     private readonly Dictionary<int, AABBBounds> _colliders = new Dictionary<int, AABBBounds>();
@@ -131,5 +136,11 @@ public class CollisionManager : MonoBehaviour
             return bounds.Matrix;
         }
         return Matrix4x4.identity;
+    }
+
+    public void Clear()
+    {
+        _colliders.Clear();
+        nextID = 0;
     }
 }

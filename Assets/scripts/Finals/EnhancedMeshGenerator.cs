@@ -1,16 +1,15 @@
 using UnityEngine;
 
-// Only job: read Inspector settings, build the pieces (mesh, world, player, renderer),
-// and drive them from Start()/Update(). See GameplaySystems_README.md for how they fit together.
 public class EnhancedMeshGenerator : MonoBehaviour
 {
     [Header("Rendering")]
     public Material material;
+    public Material fireballMaterial;
+    public Material enemyMaterial;
     public int instanceCount = 100;
     public float width = 1f;
     public float height = 1f;
     public float depth = 1f;
-    public Material fireballMaterial;
 
     [Header("Player")]
     public float movementSpeed = 5f;
@@ -32,11 +31,17 @@ public class EnhancedMeshGenerator : MonoBehaviour
     public float groundWidth = 200f;
     public float groundDepth = 200f;
 
+    [Header("Enemies")]
+    public int enemyCount = 3;
+    public float enemyPatrolRange = 8f;
+
     private BoxWorld world;
     private PlayerController player;
-    private InstancedBoxRenderer boxRenderer;
     private FireballLauncher fireballs;
+    private EnemyPatrol enemies;
+    private InstancedBoxRenderer boxRenderer;
     private InstancedBoxRenderer fireballRenderer;
+    private InstancedBoxRenderer enemyRenderer;
 
     void Start()
     {
@@ -44,6 +49,32 @@ public class EnhancedMeshGenerator : MonoBehaviour
 
         Mesh mesh = CubeMeshBuilder.Build(width, height, depth);
         boxRenderer = new InstancedBoxRenderer(mesh, material);
+        fireballRenderer = new InstancedBoxRenderer(mesh, fireballMaterial != null ? fireballMaterial : material);
+        enemyRenderer = new InstancedBoxRenderer(mesh, enemyMaterial != null ? enemyMaterial : material);
+
+        BuildLevel();
+    }
+
+    void Update()
+    {
+        player.Tick(Time.deltaTime);
+        fireballs.Tick(Time.deltaTime, player.Position, player.Facing);
+        enemies.Tick(Time.deltaTime);
+
+        if (enemies.HitsPlayer(player.Position, new Vector3(width, height, depth)))
+        {
+            BuildLevel();
+            return;
+        }
+
+        boxRenderer.Render(world.Matrices);
+        fireballRenderer.Render(fireballs.Matrices);
+        enemyRenderer.Render(enemies.Matrices);
+    }
+
+    private void BuildLevel()
+    {
+        CollisionManager.Instance.Clear();
 
         world = new BoxWorld(width, height, depth);
 
@@ -54,15 +85,13 @@ public class EnhancedMeshGenerator : MonoBehaviour
 
         player = new PlayerController(world, cameraFollow, playerStart, movementSpeed, gravity);
         fireballs = new FireballLauncher(world.PlayerId, new Vector3(width, height, depth));
-        fireballRenderer = new InstancedBoxRenderer(mesh, fireballMaterial != null ? fireballMaterial : material);
-    }
 
-    void Update()
-    {
-        player.Tick(Time.deltaTime);
-        fireballs.Tick(Time.deltaTime, player.Position, player.Facing);
-        boxRenderer.Render(world.Matrices);
-        fireballRenderer.Render(fireballs.Matrices);
+        enemies = new EnemyPatrol(world.PlayerId, new Vector3(width, height, depth));
+        float groundTop = groundY + height * 0.5f;
+        for (int i = 0; i < enemyCount; i++)
+        {
+            enemies.TrySpawn(minX, maxX, groundTop, constantZPosition, enemyPatrolRange, playerStart.x, 4f);
+        }
     }
 
     private void SetupCamera()
@@ -80,7 +109,6 @@ public class EnhancedMeshGenerator : MonoBehaviour
         }
         else
         {
-            // No camera in the scene yet — create one so the sample still runs.
             GameObject cameraObj = new GameObject("PlayerCamera");
             Camera cam = cameraObj.AddComponent<Camera>();
             cameraFollow = cameraObj.AddComponent<PlayerCameraFollow>();
@@ -91,7 +119,6 @@ public class EnhancedMeshGenerator : MonoBehaviour
         cameraFollow.smoothSpeed = 0.1f;
     }
 
-    // Hook this up to a button to test spawning more boxes at runtime.
     public void AddRandomBox()
     {
         world.AddRandomBox(new Vector2(minX, maxX), new Vector2(minY, maxY), constantZPosition);
