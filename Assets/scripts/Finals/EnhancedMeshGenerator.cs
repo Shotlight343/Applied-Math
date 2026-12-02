@@ -47,6 +47,7 @@ public class EnhancedMeshGenerator : MonoBehaviour
   
     private SpikeField spikes;
     private InstancedBoxRenderer spikeRenderer;
+    private FireballPickup fireballPickup;
 
     void Start()
     {
@@ -66,8 +67,8 @@ public class EnhancedMeshGenerator : MonoBehaviour
     void Update()
     {
         player.Tick(Time.deltaTime);
-        fireballs.Tick(Time.deltaTime, player.Position, player.Facing);
-        enemies.Tick(Time.deltaTime);
+        fireballs.Tick(Time.deltaTime, player.Position, player.Facing, enemies);
+        enemies.Tick(Time.deltaTime, spikes);
 
         Vector3 playerSize = new Vector3(width, height, depth);
         if (enemies.HitsPlayer(player.Position, playerSize) || spikes.HitsPlayer(player.Position, playerSize))
@@ -76,12 +77,17 @@ public class EnhancedMeshGenerator : MonoBehaviour
             return;
         }
 
+        if (fireballPickup.Tick(player.Position, playerSize))
+        {
+            fireballs.Enabled = true;
+        }
+
         boxRenderer.Render(world.Matrices);
         fireballRenderer.Render(fireballs.Matrices);
+        fireballRenderer.Render(fireballPickup.Matrices);
         enemyRenderer.Render(enemies.Matrices);
         spikeRenderer.Render(spikes.Matrices);
     }
-
     private void BuildLevel()
     {
         CollisionManager.Instance.Clear();
@@ -96,17 +102,22 @@ public class EnhancedMeshGenerator : MonoBehaviour
         player = new PlayerController(world, cameraFollow, playerStart, movementSpeed, gravity);
         fireballs = new FireballLauncher(world.PlayerId, new Vector3(width, height, depth));
 
-        enemies = new EnemyPatrol(world.PlayerId, new Vector3(width, height, depth));
         float groundTop = groundY + height * 0.5f;
+
+        spikes = new SpikeField(world.PlayerId, new Vector3(width, height, depth));
+        for (int i = 0; i < spikeCount; i++)
+        {
+            spikes.TrySpawn(minX, maxX, groundTop, constantZPosition, playerStart.x, 6f);
+        }
+
+        enemies = new EnemyPatrol(world.PlayerId, new Vector3(width, height, depth));
         for (int i = 0; i < enemyCount; i++)
         {
-            enemies.TrySpawn(minX, maxX, groundTop, constantZPosition, enemyPatrolRange, playerStart.x, 4f);
+            enemies.TrySpawn(minX, maxX, groundTop, constantZPosition, enemyPatrolRange, playerStart.x, 4f, spikes);
         }
-        spikes = new SpikeField(world.PlayerId, new Vector3(width, height, depth));
-    for (int i = 0; i < spikeCount; i++)
-    {
-        spikes.TrySpawn(minX, maxX, groundTop, constantZPosition, playerStart.x, 6f);
-    }
+
+        fireballPickup = new FireballPickup(world.PlayerId, new Vector3(width, height, depth));
+        fireballPickup.TrySpawn(minX, maxX, groundTop, constantZPosition, playerStart.x, spikes, enemies);
     }
 
     private void SetupCamera()

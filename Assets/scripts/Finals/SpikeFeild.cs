@@ -62,4 +62,15 @@ public class SpikeField
         }
         return false;
     }
+
+    public bool Overlaps(Vector3 center, Vector3 checkSize)
+    {
+        AABBBounds other = new AABBBounds(center, checkSize, -1);
+        foreach (Vector3 position in positions)
+        {
+            Vector3 hitCenter = position + Vector3.down * (size.y - hitSize.y) * 0.5f;
+            if (new AABBBounds(hitCenter, hitSize, -1).Intersects(other)) return true;
+        }
+        return false;
+    }
 }

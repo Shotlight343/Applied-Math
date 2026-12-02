@@ -22,6 +22,7 @@ public class FireballLauncher
     private float cooldownTimer;
 
     public List<Matrix4x4> Matrices { get; } = new List<Matrix4x4>();
+    public bool Enabled { get; set; }
 
     public FireballLauncher(int playerId, Vector3 baseSize)
     {
@@ -29,19 +30,18 @@ public class FireballLauncher
         colliderSize = baseSize * Scale;
     }
 
-    public void Tick(float deltaTime, Vector3 playerPosition, float facing)
+    public void Tick(float deltaTime, Vector3 playerPosition, float facing, EnemyPatrol enemies)
     {
         cooldownTimer -= deltaTime;
 
-        if (Input.GetKeyDown(KeyCode.F) && cooldownTimer <= 0f)
+        if (Enabled && Input.GetKeyDown(KeyCode.F) && cooldownTimer <= 0f)
         {
             Fire(playerPosition, facing);
         }
 
-        Move(deltaTime);
+        Move(deltaTime, enemies);
         RebuildMatrices();
     }
-
     private void Fire(Vector3 playerPosition, float facing)
     {
         cooldownTimer = Cooldown;
@@ -53,25 +53,29 @@ public class FireballLauncher
         });
     }
 
-    private void Move(float deltaTime)
+ private void Move(float deltaTime, EnemyPatrol enemies)
+{
+    for (int i = fireballs.Count - 1; i >= 0; i--)
     {
-        for (int i = fireballs.Count - 1; i >= 0; i--)
-        {
-            Fireball f = fireballs[i];
-            float step = Speed * deltaTime;
-            f.position.x += f.direction * step;
-            f.traveled += step;
+        Fireball f = fireballs[i];
+        float step = Speed * deltaTime;
+        f.position.x += f.direction * step;
+        f.traveled += step;
 
-            if (f.traveled >= MaxDistance || CollisionManager.Instance.Overlaps(f.position, colliderSize, playerId))
-            {
-                fireballs.RemoveAt(i);
-            }
-            else
-            {
-                fireballs[i] = f;
-            }
+        bool hitSomething = f.traveled >= MaxDistance
+            || CollisionManager.Instance.Overlaps(f.position, colliderSize, playerId)
+            || enemies.KillAt(f.position, colliderSize);
+
+        if (hitSomething)
+        {
+            fireballs.RemoveAt(i);
+        }
+        else
+        {
+            fireballs[i] = f;
         }
     }
+}
 
     private void RebuildMatrices()
     {

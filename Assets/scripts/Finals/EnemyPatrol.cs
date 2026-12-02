@@ -25,9 +25,8 @@ public class EnemyPatrol
     {
         this.playerId = playerId;
         size = baseSize * Scale;
-    }
-
-    public bool TrySpawn(float minX, float maxX, float groundTop, float z, float patrolRange, float avoidX, float avoidRadius)
+        }
+    public bool TrySpawn(float minX, float maxX, float groundTop, float z, float patrolRange, float avoidX, float avoidRadius, SpikeField spikes)
     {
         Vector3 checkSize = new Vector3(size.x * 3f, size.y, size.z);
 
@@ -38,6 +37,7 @@ public class EnemyPatrol
 
             Vector3 position = new Vector3(x, groundTop + size.y * 0.5f + Lift, z);
             if (CollisionManager.Instance.Overlaps(position, checkSize, playerId)) continue;
+            if (spikes.Overlaps(position, checkSize)) continue;
 
             enemies.Add(new Enemy
             {
@@ -51,7 +51,7 @@ public class EnemyPatrol
         return false;
     }
 
-    public void Tick(float deltaTime)
+    public void Tick(float deltaTime, SpikeField spikes)
     {
         for (int i = 0; i < enemies.Count; i++)
         {
@@ -60,7 +60,7 @@ public class EnemyPatrol
             next.x += e.direction * Speed * deltaTime;
 
             bool outOfRange = next.x < e.minX || next.x > e.maxX;
-            if (outOfRange || CollisionManager.Instance.Overlaps(next, size, playerId))
+            if (outOfRange || CollisionManager.Instance.Overlaps(next, size, playerId) || spikes.Overlaps(next, size))
             {
                 e.direction = -e.direction;
             }
@@ -85,6 +85,28 @@ public class EnemyPatrol
         foreach (Enemy e in enemies)
         {
             if (new AABBBounds(e.position, size, -1).Intersects(player)) return true;
+        }
+        return false;
+    }
+    public bool NearX(float x, float margin)
+    {
+        foreach (Enemy e in enemies)
+        {
+            if (x > e.minX - margin && x < e.maxX + margin) return true;
+        }
+        return false;
+    }
+
+    public bool KillAt(Vector3 center, Vector3 checkSize)
+    {
+        AABBBounds other = new AABBBounds(center, checkSize, -1);
+        for (int i = enemies.Count - 1; i >= 0; i--)
+        {
+            if (new AABBBounds(enemies[i].position, size, -1).Intersects(other))
+            {
+                enemies.RemoveAt(i);
+                return true;
+            }
         }
         return false;
     }
