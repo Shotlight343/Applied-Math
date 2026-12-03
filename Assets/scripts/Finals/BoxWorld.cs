@@ -12,6 +12,8 @@ public class BoxWorld
     private readonly float height;
     private readonly float depth;
     private int playerMatrixIndex = -1;
+    private Vector3 playerPosition;
+    private bool playerVisible = true;
 
     public BoxWorld(float width, float height, float depth)
     {
@@ -24,6 +26,7 @@ public class BoxWorld
     {
         PlayerId = AddBox(position, Quaternion.identity, Vector3.one, ScaledSize(Vector3.one), isPlayer: true);
         playerMatrixIndex = Matrices.Count - 1;
+        playerPosition = position;
     }
 
     public void CreateGround(Vector3 position, float groundWidth, float groundDepth)
@@ -51,12 +54,24 @@ public class BoxWorld
     // Called every frame by PlayerController to write the player's new position back.
     public void MovePlayer(Vector3 position)
     {
-        Matrix4x4 matrix = Matrix4x4.TRS(position, Quaternion.identity, Vector3.one);
+        playerPosition = position;
+        Matrix4x4 matrix = BuildPlayerMatrix();
         Matrices[playerMatrixIndex] = matrix;
         CollisionManager.Instance.UpdateCollider(PlayerId, position, ScaledSize(Vector3.one));
         CollisionManager.Instance.UpdateMatrix(PlayerId, matrix);
     }
 
+    public void SetPlayerVisible(bool visible)
+    {
+        playerVisible = visible;
+        Matrices[playerMatrixIndex] = BuildPlayerMatrix();
+    }
+
+    private Matrix4x4 BuildPlayerMatrix()
+    {
+        Vector3 scale = playerVisible ? Vector3.one : Vector3.one * 0.0001f;
+        return Matrix4x4.TRS(playerPosition, Quaternion.identity, scale);
+    }
     private Vector3 ScaledSize(Vector3 scale) => new Vector3(width * scale.x, height * scale.y, depth * scale.z);
 
     private int AddBox(Vector3 position, Quaternion rotation, Vector3 scale, Vector3 colliderSize, bool isPlayer)
